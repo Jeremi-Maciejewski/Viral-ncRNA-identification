@@ -1,1 +1,1 @@
-# Viral-ncRNA-identification
+# Identification of ncRNA in viral genomes
