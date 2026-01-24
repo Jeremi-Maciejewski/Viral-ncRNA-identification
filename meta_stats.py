@@ -142,14 +142,14 @@ if __name__ == "__main__":
 
 
     print("stat\tcolumn\tvalue")
-    numstat = f"NUM\t{args.id_meta}\t{num_found}\n"
+    numstat = f"NUM\t{args.id_meta}\t{num_found}"
     fillstat = ""
     for k, d in meta_data.items():
         if k in args.num_columns:
-            numstat += f"NUM\t{k}\t{len(d)}\n"
+            numstat += f"\nNUM\t{k}\t{len(d)}"
 
         if k in args.fill_columns:
-            fillstat += f"FIL\t{k}\t{d['!STAT_filled'] / num_found * 100:.2f}%\n"
+            fillstat += f"\nFIL\t{k}\t{d['!STAT_filled'] / num_found * 100:.2f}%"
 
     print(numstat, end='')
     print(fillstat)
