@@ -2,8 +2,8 @@ library(ggplot2)
 
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path)) # This sets work directory to wherever this source code file is located
 
-infilename = "jeremi/e-values.txt" # Name of input file with newline-separated numbers
-outfilename = "jeremi/e-value_histogram.png" # Name of the output image
+infilename = "data/e-values.txt" # Name of input file with newline-separated numbers
+outfilename = "data/e-value_histogram.png" # Name of the output image
 
 title = "Density of alignment E-value"
 xlabel = "E-value"
