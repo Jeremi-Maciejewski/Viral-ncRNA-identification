@@ -10,15 +10,29 @@
 # EXCEPT for header line and last, 18-th column, where spaces appear as non-separators.
 # This is, according to Infernal user manual, "just as trivial to parse as tab-delimited files"
 
-# Yeah, sure, few dozen lines of script making lots of assumptions is just as trivial as `bash -c "cut -f1 <file>"`
+import sys, pathlib, argparse
 
-import sys
+parser = argparse.ArgumentParser(prog="Metadata statistics gatherer",
+                                    description="A tool for fetching statistics about data in TSV files.")
 
-infname = sys.argv[1] # input file name is first argument
-outfname = sys.argv[2] # output file name is second argument - this will be a proper TSV.
+parser.add_argument("input",
+                    nargs=1,
+                    type=pathlib.Path,
+                    required=True,
+                    help="Path to input file.",
+                    dest="in")
 
-infile = open(infname, 'r')
-outfile = open(outfname, 'w')
+parser.add_argument("output",
+                    nargs=1,
+                    type=pathlib.Path,
+                    required=True,
+                    help="Path to input file.",
+                    dest="out")
+
+args = parser.parse_args()
+
+infile = open(args.in, 'r')
+outfile = open(args.out, 'w')
 
 
 # Cumulative sum of numeric iterable                                                                       #\
