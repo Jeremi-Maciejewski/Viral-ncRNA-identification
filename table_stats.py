@@ -24,6 +24,22 @@ def create_parser():
                         help="Name of column in the input file, where IDs are found. Used in conjunction with -f, -e or --ignore-duplicates .",
                         dest="id_main")
 
+    parser.add_argument("-s",
+                        "--s",
+                        "--sort",
+                        type=str,
+                        choices=['value', 'name'],
+                        required=False,
+                        help="How to sort output data within a category. By default sorting is descending/alphabetical, this can be inverted using -r.",
+                        dest="sort")
+
+    parser.add_argument("-r",
+                        "--r",
+                        "--reverse",
+                        action="store_true",
+                        help="If used alongside -s, inverts the order of sorting (default is descending/alphabetic).",
+                        dest="rev")
+
     parser.add_argument("-N",
                         "--n",
                         "--numberof-column",
@@ -140,6 +156,7 @@ def validate_args(args : argparse.Namespace, supress_errors=False):
 
 
 if __name__ == "__main__":
+    parser = create_parser()
     args = parser.parse_args()
 
     validate_args(args)
@@ -150,12 +167,15 @@ if __name__ == "__main__":
     args.summ_columns = [c.lower() for c in args.summ_columns]
 
     # If results are to be filtered, gather IDs from -f
-    if args.filt:
-        fltfile = open(args.filt, 'r')
+    if args.filt or args.excl:
+        if args.filt:
+            idfile = open(args.filt, 'r')
+        else:
+            idfile = open(args.excl, 'r')
 
         ids = set() # No need to store duplicate IDs, so store it in set
         id_col = None
-        for line in fltfile:
+        for line in idfile:
             line = line.strip()
 
             if len(line) == 0: # Empty line
@@ -165,7 +185,10 @@ if __name__ == "__main__":
                 header = [p.strip().lower() for p in parts] # List of lowercased column names
 
                 try:
-                    id_col = header.index(args.id_id.lower()) # Which of names matches specified ID column
+                    if args.filt:
+                        id_col = header.index(args.id_id.lower()) # Which of names matches specified ID column
+                    else:
+                        id_col = header.index(args.id_excl.lower()) # Which of names matches specified ID column
                 except ValueError: # None, turns out - error
                     print(f"Error: Specified ID column (\'{args.id_id}\') could not be found in the header of filtering file \'{args.filt}\'! Aborting...")
                     sys.exit(1)
@@ -175,7 +198,7 @@ if __name__ == "__main__":
 
                 ids.add(parts[id_col])
 
-        fltfile.close()
+        idfile.close()
 
     # We'll need list of names of all evaluated columns
     all_cols = {n : None for n in args.num_columns + args.fill_columns + args.summ_columns}
@@ -227,7 +250,7 @@ if __name__ == "__main__":
 
             # Only evaluate if (line matches filtering IDs OR -f not specified) AND
             # (line's ID is not a duplicate OR --ignore-duplicates not specified)
-            filter_out = args.filt and parts[id_col] not in ids
+            filter_out = (args.filt and parts[id_col] not in ids) or (args.excl and parts[id_col] in ids)
             skip_duplicate = args.nodups and meta_data[id_name][1].get(parts[id_col], 0) > 0
             if not filter_out and not skip_duplicate:
                 num_found += 1
@@ -251,29 +274,54 @@ if __name__ == "__main__":
                     meta_data[id_name][1][parts[id_col]] = meta_data[id_name][1].get(parts[id_col], 0) + 1
 
 
+    if args.sort == "name":
+        first = lambda x : x[0]
+        # Create list of tuples corresponding to meta_data, but with its internal dict sorted (by value texts)
+        tmp_data = [(k, [v[0], dict(sorted(v[1].items(), reverse=args.rev, key=first))] ) for k, v in meta_data.items()]
+        # Sort the list of tuples itself (by name of column) and convert back to dict; replace meta_data
+        meta_data = dict(sorted(tmp_data, reverse=args.rev, key=first))
+
     if not args.nohead:
         print("stat\tcolumn\tvalue\t(value2)")
 
+    # Lists of strings representing each column, one list for every stat type
     numstat = []
     fillstat = []
     summstat = []
-    if args.addtotal: numstat.append(f"NUM\t-\t{num_found}")
+    if args.addtotal: numstat.append( ("NUM\t-\t{1}", (None, num_found)) )
 
     for k in meta_data:
         if k in args.num_columns:
-            numstat.append(f"NUM\t{k}\t{len(meta_data[k][1])}")
+            numstat.append( ("NUM\t{0}\t{1}", (k, len(meta_data[k][1]))) )
 
         if k in args.fill_columns:
-            fillstat.append(f"FIL\t{k}\t{meta_data[k][0] / num_found * 100:.2f}%")
+            fillstat.append( ("FIL\t{0}\t{1:.2f}%", (k, meta_data[k][0] / num_found * 100)) )
 
         if k in args.summ_columns:
-            summstat.append(f"SMH\t{k}\t(")
-            just = '\t' + ' '*len(k) + '\t'
+            section = [] # list of data lines within one column's summary
+            just = '\t' + ' '*len(k) + '\t' # Justification, to output values aesthetically and in valid columns
+
+            # Add format strings and data of every evaluated column
             for val, num in meta_data[k][1].items():
-                summstat.append("SMD"+f"\t\t{num}\t{val}")
+                section.append( ("SMD\t\t{0}\t{1}", (num, val)) )
 
-            summstat.append("SME"+"\t\t)")
+            # sort by 1st format parameter (which is the number of occurencies of column value)
+            if args.sort == "value":
+                section = sorted(section, reverse=args.rev, key=lambda x: x[1][0])
 
-    if numstat: print('\n'.join(numstat))
-    if fillstat: print('\n'.join(fillstat))
-    if summstat: print('\n'.join(summstat))
+            # Apply format
+            section = [l[0].format(*l[1]) for l in section]
+
+            # Construct summary's string and add to stat's list
+            summstat.append((f"SMH\t{k}\t(\n" + '\n'.join(section) + "\nSME"+"\t\t)", (None, 0)))
+
+    for stat in (numstat, fillstat, summstat):
+        if not stat: continue # Skip if no columns were evaluated by this stat
+
+        # Sort by numeric value (of stat, not column)
+        # Warning: this assumes that this value is a 2nd format value!
+        if args.sort == "value":
+            stat = sorted(stat, reverse=args.rev, key=lambda x : x[1][1])
+
+        stat = [l[0].format(*l[1]) for l in stat]
+        print('\n'.join(stat))
