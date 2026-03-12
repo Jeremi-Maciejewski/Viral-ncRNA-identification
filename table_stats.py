@@ -324,4 +324,7 @@ if __name__ == "__main__":
             stat = sorted(stat, reverse=args.rev, key=lambda x : x[1][1])
 
         stat = [l[0].format(*l[1]) for l in stat]
-        print('\n'.join(stat))
+        try:
+            print('\n'.join(stat))
+        except BrokenPipeError: # Output was piped to another program, which already terminated
+            sys.exit(0)
