@@ -13,3 +13,11 @@ Many of the tools were created for very specific purposes and so are unlikely to
 - table_reorder.py - changes the order of columns in a .TSV file,
 - table_filter.py - filters a table (.TSV file) based on matches to values in another table,
 - table_stats.py - analyses a .TSV file to extract complex information about data within it. Requires contextual_argparse.py (note, this library has flaws and using it for other purposes in its current state is not recommended). The program is complex and understanding how to use may be difficult, but it is capable of quite complex data manipulation, which may be especially useful for exploring large tables. Note: the output format resembles TSV, but its exact structure is currently only documented in comments at the top of the code.
+
+## License
+This project is licensed under the [PolyForm Noncommercial License 1.0.0.](https://polyformproject.org/licenses/noncommercial/1.0.0)
+
+Commercial use, including commercial distribution and commercial deployment, is not permitted under this license.
+Different licenses may be granted by the copyright owner.
+
+If you redistribute this content, please take note of the required notice (see [the license](LICENSE.md)).
